@@ -1,0 +1,98 @@
+name: Promote to a higher environment
+description: Ask Auraa to promote a certified artifact version to the next environment in the chain.
+title: "Promote: <client>/<project> <source env> -> <target env>"
+labels: ["aura:new", "aura:promotion"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Auraa **promotes the exact bytes** certified in the source environment; it never regenerates them. A request
+        that would need regeneration, or names a version that is not certified, is refused with the reason.
+
+        Work starts when a listed approver adds `aura:approved`. A higher-environment promotion always needs a
+        human approval on this issue, and production needs an approver from a group this issue cannot grant itself.
+        **Never paste a secret** into this issue.
+  - type: input
+    id: client
+    attributes:
+      label: Client (name / code)
+      placeholder: Acme Corp / acme
+    validations:
+      required: true
+  - type: input
+    id: project
+    attributes:
+      label: Project (name / code)
+      placeholder: Sales Analytics / sales
+    validations:
+      required: true
+  - type: input
+    id: source_environment
+    attributes:
+      label: Source environment
+      placeholder: dev
+    validations:
+      required: true
+  - type: input
+    id: target_environment
+    attributes:
+      label: Target environment
+      description: Must be the next environment in the project's chain.
+      placeholder: test
+    validations:
+      required: true
+  - type: input
+    id: artifact
+    attributes:
+      label: Artifact version or content_hash certified in the source environment
+      description: "e.g. `spec sales_orders, artifact databricks.yml, version 4` or `sha256:...`"
+      placeholder: "version 4  (or sha256:3f1c...)"
+    validations:
+      required: true
+  - type: textarea
+    id: spec_versions
+    attributes:
+      label: Spec versions
+      description: The validated spec version ids being promoted, one per line.
+    validations:
+      required: false
+  - type: textarea
+    id: change_summary
+    attributes:
+      label: Change summary
+      description: What changes in the target environment. Context only.
+    validations:
+      required: true
+  - type: textarea
+    id: rollback_plan
+    attributes:
+      label: Rollback plan
+      placeholder: Redeploy the previously deployed version (version 3) to test.
+    validations:
+      required: true
+  - type: input
+    id: approvers
+    attributes:
+      label: Approvers
+      description: GitHub logins expected to approve. Auraa checks each approver's role itself.
+      placeholder: "@alanatcovasant"
+    validations:
+      required: true
+  - type: input
+    id: change_window
+    attributes:
+      label: Change window
+      description: When the deploy may run, or leave empty for any time.
+      placeholder: "Sat 06:00-08:00 UTC"
+    validations:
+      required: false
+  - type: textarea
+    id: done_criteria
+    attributes:
+      label: Done criteria
+      description: What must be true to close this issue. Auraa always also requires the target to run the certified bytes.
+      placeholder: |
+        - The target runs the certified artifact (content_hash matches)
+        - First run in the target environment succeeds
+    validations:
+      required: true

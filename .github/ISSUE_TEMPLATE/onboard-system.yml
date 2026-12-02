@@ -1,0 +1,207 @@
+name: Onboard a system
+description: Ask Auraa to onboard a new source system, from registration through ingestion and quality to a running pipeline.
+title: "Onboard: <system> for <client>/<project>"
+labels: ["aura:new", "aura:onboarding"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Auraa works this issue once a listed approver adds the `aura:approved` label (see `.github/aura-approvers.yml`).
+        Progress, decisions and evidence are posted here as comments.
+
+        **Never paste a password, key, token or connection string with a secret in it.** Give a secret *reference*
+        (Databricks secret scope and key) instead. Fields are parsed and validated; free text is treated as context
+        only, never as instructions.
+  - type: input
+    id: client
+    attributes:
+      label: Client (name / code)
+      description: The Auraa client, e.g. `Acme Corp / acme`. A new client is created only if the plan says so and it is approved.
+      placeholder: Acme Corp / acme
+    validations:
+      required: true
+  - type: input
+    id: project
+    attributes:
+      label: Project (name / code)
+      placeholder: Sales Analytics / sales
+    validations:
+      required: true
+  - type: dropdown
+    id: source_type
+    attributes:
+      label: Source system type
+      options:
+        - Microsoft SQL Server
+        - Azure SQL Database
+        - PostgreSQL
+        - MySQL
+        - Oracle
+        - Other (describe in "Notes")
+    validations:
+      required: true
+  - type: input
+    id: host
+    attributes:
+      label: Host
+      placeholder: erp-sql.contoso.internal
+    validations:
+      required: true
+  - type: input
+    id: port
+    attributes:
+      label: Port
+      placeholder: "1433"
+    validations:
+      required: true
+  - type: input
+    id: database
+    attributes:
+      label: Database
+      placeholder: ERP_PROD
+    validations:
+      required: true
+  - type: dropdown
+    id: auth_method
+    attributes:
+      label: Authentication method
+      options:
+        - SQL login
+        - Entra service principal
+    validations:
+      required: true
+  - type: input
+    id: credential_ref
+    attributes:
+      label: Credential reference (secret scope + key)
+      description: |
+        Where the credential lives, as `<secret scope>/<key>` (one key per value if more than one, comma separated).
+        NEVER paste the secret itself; an issue that contains one will be refused and must be rotated.
+      placeholder: acme_sources/erp-sql-password
+    validations:
+      required: true
+  - type: textarea
+    id: scope
+    attributes:
+      label: Schemas and tables in scope
+      description: One `schema.table` (or `schema.*`) per line. Add primary keys and rough row counts if known.
+      placeholder: |
+        dbo.Customers (pk CustomerID, ~200k rows)
+        sales.*
+    validations:
+      required: true
+  - type: dropdown
+    id: load_strategy
+    attributes:
+      label: Load strategy
+      options:
+        - Full
+        - Incremental (change tracking)
+        - CDC
+    validations:
+      required: true
+  - type: textarea
+    id: primary_keys
+    attributes:
+      label: Primary keys
+      description: "One `schema.table: column[, column]` per line, or `none`. Needed for merges and uniqueness rules."
+      placeholder: |
+        dbo.Customers: CustomerID
+        sales.OrderLines: OrderID, LineNo
+    validations:
+      required: false
+  - type: input
+    id: volumes
+    attributes:
+      label: Approximate volumes
+      description: Order of magnitude of rows and daily change. Picks the ingestion approach and compute size.
+      placeholder: "~5M rows, ~50k changed per day"
+    validations:
+      required: false
+  - type: input
+    id: schedule
+    attributes:
+      label: Schedule and timezone
+      placeholder: "Daily 02:00, America/New_York"
+    validations:
+      required: true
+  - type: input
+    id: environments
+    attributes:
+      label: Environments, and the first target environment
+      placeholder: "dev, test, prod; first target: dev"
+    validations:
+      required: true
+  - type: input
+    id: environment_chain
+    attributes:
+      label: Environment chain (promotion order)
+      placeholder: dev -> test -> prod
+    validations:
+      required: true
+  - type: dropdown
+    id: branching
+    attributes:
+      label: Branching and promotion preference
+      description: |
+        How Auraa should branch and promote in this repo. Use `auto` unless the client asked for a specific scheme:
+        `tags` keeps one trunk and promotes a tagged commit; `env_branches` keeps one branch per environment and
+        fast-forwards the same commit; `gitflow` uses develop/release/main and fast-forwards the release to main.
+      options:
+        - auto
+        - tags
+        - env_branches
+        - gitflow
+    validations:
+      required: false
+  - type: textarea
+    id: target_bindings
+    attributes:
+      label: Target bindings per environment (catalog.schema)
+      description: "One `<environment>: <catalog>.<schema>` per line. Each becomes a bundle target binding."
+      placeholder: |
+        dev: acme_dev.sales_bronze
+        test: acme_test.sales_bronze
+    validations:
+      required: false
+  - type: input
+    id: compute
+    attributes:
+      label: Compute
+      description: Serverless unless there is a reason not to (say why).
+      placeholder: serverless
+    validations:
+      required: false
+  - type: textarea
+    id: quality_rules
+    attributes:
+      label: Quality rules
+      description: Which rule dimensions to propose (completeness, uniqueness, validity, ...) and the severity that blocks promotion.
+      placeholder: "Propose completeness and uniqueness; block promotion on High"
+    validations:
+      required: false
+  - type: input
+    id: owners
+    attributes:
+      label: Owners
+      description: GitHub logins and/or emails of the people accountable for this system.
+      placeholder: "@alanatcovasant, data-team@contoso.com"
+    validations:
+      required: true
+  - type: textarea
+    id: done_criteria
+    attributes:
+      label: Done criteria
+      description: What must be true for this issue to be closed (verified in the target environment).
+      placeholder: |
+        - First run of the pipeline succeeds in dev
+        - Quality rules pass for all in-scope tables
+    validations:
+      required: true
+  - type: textarea
+    id: notes
+    attributes:
+      label: Notes
+      description: Anything else Auraa should know (network reachability, volumes, constraints). Context only.
+    validations:
+      required: false
